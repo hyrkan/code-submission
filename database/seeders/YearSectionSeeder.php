@@ -13,10 +13,6 @@ class YearSectionSeeder extends Seeder
      */
     public function run(): void
     {
-        // Clear existing data
-        Section::query()->delete();
-        Year::query()->delete();
-
         $years = [
             '1st Year',
             '2nd Year',
@@ -24,16 +20,22 @@ class YearSectionSeeder extends Seeder
             '4th Year',
         ];
 
-        $sections = ['A', 'B', 'C', 'D', 'E'];
+        $sections = ['A', 'B', 'C', 'D'];
 
         foreach ($years as $yearName) {
-            $year = Year::create(['name' => $yearName]);
+            $year = Year::firstOrCreate(
+                ['name' => $yearName],
+                ['is_archived' => false]
+            );
 
             foreach ($sections as $sectionName) {
-                Section::create([
-                    'name' => "Section {$sectionName}",
-                    'year_id' => $year->id,
-                ]);
+                Section::firstOrCreate(
+                    [
+                        'name' => "Section {$sectionName}",
+                        'year_id' => $year->id,
+                    ],
+                    ['is_archived' => false]
+                );
             }
         }
     }

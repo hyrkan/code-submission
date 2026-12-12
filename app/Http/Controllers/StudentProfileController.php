@@ -30,11 +30,9 @@ class StudentProfileController extends Controller
         $student = $user->student;
 
         $request->validate([
-            'first_name'     => 'required|string|max:255',
-            'last_name'      => 'required|string|max:255',
-            'email'          => 'required|string|email|max:255|unique:users,email,' . $user->id,
-            'student_number' => 'nullable|string|max:255',
-            'course'         => 'nullable|string|max:255',
+            'first_name' => 'required|string|max:255',
+            'last_name'  => 'required|string|max:255',
+            'email'      => 'required|string|email|max:255|unique:users,email,' . $user->id,
         ]);
 
         $user->fill([
@@ -49,10 +47,8 @@ class StudentProfileController extends Controller
         $user->save();
 
         $student->update([
-            'first_name'     => $request->first_name,
-            'last_name'      => $request->last_name,
-            'student_number' => $request->student_number,
-            'course'         => $request->course,
+            'first_name' => $request->first_name,
+            'last_name'  => $request->last_name,
         ]);
 
         return Redirect::route('student.profile.edit')->with('status', 'profile-updated');

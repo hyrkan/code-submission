@@ -51,6 +51,11 @@ class Quiz extends Model
         return $this->hasMany(QuizSubmission::class);
     }
 
+    public function studentExceptions()
+    {
+        return $this->hasMany(QuizStudentException::class);
+    }
+
     public function scopePublished($query)
     {
         return $query->where('is_published', true);

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 
 Route::get('/', function () {
     if (Auth::check()) {
-        if (Auth::user()->is_student) {
+        if (Auth::user()->student) {
             return redirect()->route('student.dashboard');
         }
         return redirect()->route('dashboard');
@@ -42,6 +42,16 @@ Route::middleware(['auth', 'is_employee'])->group(function () {
 
     // Admin: Students management
     Route::get('/students', [\App\Http\Controllers\AdminStudentController::class, 'index'])->name('admin.students.index');
+    Route::get('/students/create', [\App\Http\Controllers\AdminStudentController::class, 'create'])->name('admin.students.create');
+    Route::post('/students', [\App\Http\Controllers\AdminStudentController::class, 'store'])->name('admin.students.store');
+    Route::get('/students/{student}/edit', [\App\Http\Controllers\AdminStudentController::class, 'edit'])->name('admin.students.edit');
+    Route::put('/students/{student}', [\App\Http\Controllers\AdminStudentController::class, 'update'])->name('admin.students.update');
+    Route::post('/students/{student}/regenerate-code', [\App\Http\Controllers\AdminStudentController::class, 'regenerateCode'])->name('admin.students.regenerate-code');
+    Route::post('/students/{student}/send-code-email', [\App\Http\Controllers\AdminStudentController::class, 'sendCodeEmail'])->name('admin.students.send-code-email');
+    Route::patch('/students/{student}/toggle-revoke', [\App\Http\Controllers\AdminStudentController::class, 'toggleRevoke'])->name('admin.students.toggle-revoke');
+    Route::get('/students/{student}/exceptions', [\App\Http\Controllers\AdminStudentController::class, 'exceptions'])->name('admin.students.exceptions');
+    Route::post('/students/{student}/exceptions', [\App\Http\Controllers\AdminStudentController::class, 'grantException'])->name('admin.students.exceptions.grant');
+    Route::delete('/students/{student}/exceptions/{exception}', [\App\Http\Controllers\AdminStudentController::class, 'revokeException'])->name('admin.students.exceptions.revoke');
     Route::get('/students/{student}/analytics', [\App\Http\Controllers\AdminStudentController::class, 'analytics'])->name('admin.students.analytics');
     Route::get('/api/sections', [\App\Http\Controllers\AdminStudentController::class, 'getSections'])->name('admin.students.sections');
 
@@ -75,8 +85,10 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware(['auth', 'is_student'])->group(function () {
     Route::get('/student/dashboard', [\App\Http\Controllers\StudentDashboardController::class, 'index'])->name('student.dashboard');
+    Route::post('/student/activate', [\App\Http\Controllers\StudentRegistrationController::class, 'activate'])->name('student.activate');
     Route::get('/student/profile', [StudentProfileController::class, 'edit'])->name('student.profile.edit');
     Route::patch('/student/profile', [StudentProfileController::class, 'update'])->name('student.profile.update');
+    Route::get('/student/quizzes', [\App\Http\Controllers\StudentQuizController::class, 'index'])->name('student.quizzes.index');
     Route::get('/student/quizzes/{quiz}', [\App\Http\Controllers\StudentQuizController::class, 'show'])->name('student.quizzes.take');
     Route::post('/student/quizzes/{quiz}/submit', [\App\Http\Controllers\StudentQuizController::class, 'submit'])->name('student.quizzes.submit');
     Route::get('/student/quizzes/{quiz}/results', [\App\Http\Controllers\StudentQuizController::class, 'results'])->name('student.quizzes.results');

@@ -31,3 +31,5 @@ GUIDE.md
 .cursorrules
 .aider*
 .gemini/
+/graphify-out/
+/.graphify*

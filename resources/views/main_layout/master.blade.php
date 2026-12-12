@@ -192,14 +192,7 @@
 							</a>
 						  </li>
 						  <li class="nav-item">
-							<a class="nav-link" href="#">
-								<div class="parent-icon"><i class='bx bx-book-open'></i>
-								</div>
-								<div class="menu-title d-flex align-items-center">My Exams</div>
-							</a>
-						  </li>
-						  <li class="nav-item">
-							<a class="nav-link" href="#">
+							<a class="nav-link" href="{{ route('student.quizzes.index') }}">
 								<div class="parent-icon"><i class='bx bx-brain'></i>
 								</div>
 								<div class="menu-title d-flex align-items-center">My Quizzes</div>
@@ -242,6 +235,7 @@
 							</a>
 							<ul class="dropdown-menu">
 							  <li><a class="dropdown-item" href="{{ route('admin.students.index') }}"><i class='bx bx-user'></i>All Students</a></li>
+							  <li><a class="dropdown-item" href="{{ route('admin.students.create') }}"><i class='bx bx-user-plus'></i>Register Student</a></li>
 							  <li><a class="dropdown-item" href="{{ route('admin.submissions.index') }}"><i class='bx bx-task'></i>Submissions</a></li>
 							</ul>
 						  </li>

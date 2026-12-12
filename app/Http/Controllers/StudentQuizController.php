@@ -4,10 +4,86 @@ namespace App\Http\Controllers;
 
 use App\Models\Quiz;
 use App\Models\QuizSubmission;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class StudentQuizController extends Controller
 {
+    /**
+     * Display active, overdue, and completed quizzes for the authenticated student.
+     */
+    public function index()
+    {
+        $student = auth()->user()->student;
+        $exceptions = $student->quizExceptions()->get()->keyBy('quiz_id');
+
+        $submittedQuizIds = QuizSubmission::where('student_id', $student->id)
+            ->distinct()
+            ->pluck('quiz_id')
+            ->toArray();
+
+        $allQuizzes = Quiz::with(['year', 'section', 'creator', 'items'])
+            ->where('is_published', true)
+            ->where(function ($query) {
+                $query->where('is_archived', false)
+                      ->orWhereNull('is_archived');
+            })
+            ->where(function ($query) use ($student) {
+                $query->whereNull('year_id')
+                      ->orWhere('year_id', $student->year_id);
+            })
+            ->where(function ($query) use ($student) {
+                $query->whereNull('section_id')
+                      ->orWhere('section_id', $student->section_id);
+            })
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->filter(function (Quiz $quiz) use ($student, $exceptions, $submittedQuizIds) {
+                if (in_array($quiz->id, $submittedQuizIds)) {
+                    return true;
+                }
+
+                $exception = $exceptions->get($quiz->id);
+                if (!$student->canAccessQuiz($quiz, $exception)) {
+                    return false;
+                }
+
+                if ($exception) {
+                    $quiz->setAttribute('has_exception', true);
+                    $quiz->setAttribute('effective_due_at', $exception->expires_at);
+                } else {
+                    $quiz->setAttribute('has_exception', false);
+                    $quiz->setAttribute('effective_due_at', $quiz->scheduled_at);
+                }
+
+                return true;
+            });
+
+        $now = Carbon::now();
+
+        $completedQuizzes = $allQuizzes->filter(fn ($quiz) => in_array($quiz->id, $submittedQuizIds));
+
+        $overdueQuizzes = $allQuizzes->filter(function ($quiz) use ($submittedQuizIds, $now) {
+            $dueAt = $quiz->getAttribute('effective_due_at') ?? $quiz->scheduled_at;
+            return !in_array($quiz->id, $submittedQuizIds)
+                && $dueAt
+                && $dueAt->lt($now);
+        });
+
+        $activeQuizzes = $allQuizzes->filter(function ($quiz) use ($submittedQuizIds, $now) {
+            $dueAt = $quiz->getAttribute('effective_due_at') ?? $quiz->scheduled_at;
+            return !in_array($quiz->id, $submittedQuizIds)
+                && (!$dueAt || $dueAt->gte($now));
+        });
+
+        return view('student.quizzes.index', compact(
+            'student',
+            'activeQuizzes',
+            'overdueQuizzes',
+            'completedQuizzes'
+        ));
+    }
+
     /**
      * Show the quiz for the student to take.
      */
@@ -25,14 +101,6 @@ class StudentQuizController extends Controller
             })
             ->findOrFail($quizId);
 
-        // Check if the student is allowed to access this quiz
-        if ($quiz->year_id && $quiz->year_id !== $student->year_id) {
-            abort(403, 'You are not authorized to access this quiz.');
-        }
-        if ($quiz->section_id && $quiz->section_id !== $student->section_id) {
-            abort(403, 'You are not authorized to access this quiz.');
-        }
-
         // Check if the student has already completed all items in this quiz
         $itemsCount = $quiz->items()->count();
         $submissionsCount = QuizSubmission::where('quiz_id', $quiz->id)
@@ -40,7 +108,13 @@ class StudentQuizController extends Controller
             ->count();
 
         if ($itemsCount > 0 && $submissionsCount >= $itemsCount) {
-            return redirect()->route('student.quizzes.results', $quiz->id);
+            return redirect()->route('student.dashboard')
+                ->with('error', 'You have already completed this quiz. Please wait for your results.');
+        }
+
+        // Check if the student is allowed to access this quiz (year, section, activation, late admission + exceptions)
+        if (!$student->canAccessQuiz($quiz)) {
+            abort(403, 'You are not authorized to access this quiz.');
         }
 
         return view('student.quizzes.take', compact('quiz'));
@@ -65,6 +139,13 @@ class StudentQuizController extends Controller
                       ->orWhereNull('is_archived');
             })
             ->findOrFail($quizId);
+
+        if (!$student->canAccessQuiz($quiz)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You are not authorized to submit to this quiz.',
+            ], 403);
+        }
 
         // Verify the quiz item belongs to this quiz
         $quizItem = $quiz->items()->findOrFail($request->quiz_item_id);

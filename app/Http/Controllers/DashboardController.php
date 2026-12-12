@@ -34,7 +34,9 @@ class DashboardController extends Controller
         // Build section performance data
         $sectionPerformance = [];
         foreach ($filteredSections as $section) {
-            $studentsInSection = Student::where('section_id', $section->id)->pluck('id');
+            $studentsInSection = Student::where('section_id', $section->id)
+                ->where('admission_status', 'active')
+                ->pluck('id');
 
             if ($studentsInSection->isEmpty()) continue;
 
@@ -124,7 +126,8 @@ class DashboardController extends Controller
         usort($sectionPerformance, fn($a, $b) => $b['avg_score_pct'] <=> $a['avg_score_pct']);
 
         // Overall stats
-        $totalStudents = Student::when($yearId, fn($q) => $q->where('year_id', $yearId))
+        $totalStudents = Student::where('admission_status', 'active')
+            ->when($yearId, fn($q) => $q->where('year_id', $yearId))
             ->when($sectionId, fn($q) => $q->where('section_id', $sectionId))
             ->count();
 
@@ -134,7 +137,8 @@ class DashboardController extends Controller
 
         $totalSubmissionsQuery = QuizSubmission::query();
         if ($yearId || $sectionId) {
-            $studentIds = Student::when($yearId, fn($q) => $q->where('year_id', $yearId))
+            $studentIds = Student::where('admission_status', 'active')
+                ->when($yearId, fn($q) => $q->where('year_id', $yearId))
                 ->when($sectionId, fn($q) => $q->where('section_id', $sectionId))
                 ->pluck('id');
             $totalSubmissionsQuery->whereIn('student_id', $studentIds);

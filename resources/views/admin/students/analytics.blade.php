@@ -29,7 +29,13 @@
                     <span class="text-muted">&middot; {{ $student->user->email ?? '' }}</span>
                 </div>
             </div>
-            <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <a href="{{ route('admin.students.exceptions', $student->id) }}" class="btn btn-sm btn-outline-warning">
+                    <i class="bx bx-shield-quarter"></i> {{ __('Quiz Exceptions') }}
+                </a>
+                <a href="{{ route('admin.students.edit', $student->id) }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bx bx-edit-alt"></i> {{ __('Edit') }}
+                </a>
                 @php
                     $trendIcon = match($trend) {
                         'improving' => 'bx-trending-up text-success',

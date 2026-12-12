@@ -80,15 +80,17 @@
                             </div>
 
                             <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label for="course" class="form-label">{{ __('Course') }}</label>
-                                    <input type="text" class="form-control @error('course') is-invalid @enderror" id="course" name="course" value="{{ old('course', $student->course) }}" placeholder="e.g. BS Computer Science">
-                                    @error('course')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                                <div class="col-md-4">
+                                    <label class="form-label">{{ __('Student Number') }}</label>
+                                    <input type="text" class="form-control" value="{{ $student->student_number ?? __('Not assigned') }}" readonly disabled>
                                 </div>
-                                <div class="col-md-6">
-                                    <label for="student_number" class="form-label">{{ __('Student Number') }}</label>
-                                    <input type="text" class="form-control @error('student_number') is-invalid @enderror" id="student_number" name="student_number" value="{{ old('student_number', $student->student_number) }}" placeholder="e.g. 2023-0001">
-                                    @error('student_number')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                                <div class="col-md-4">
+                                    <label class="form-label">{{ __('Year') }}</label>
+                                    <input type="text" class="form-control" value="{{ $student->year->name ?? __('Not assigned') }}" readonly disabled>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">{{ __('Section') }}</label>
+                                    <input type="text" class="form-control" value="{{ $student->section->name ?? __('Not assigned') }}" readonly disabled>
                                 </div>
                             </div>
 

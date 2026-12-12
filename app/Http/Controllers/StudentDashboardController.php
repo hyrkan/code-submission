@@ -2,63 +2,56 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Quiz;
-use App\Models\QuizSubmission;
+use App\Services\StudentAnalyticsService;
 use Illuminate\Http\Request;
-use Carbon\Carbon;
 
 class StudentDashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request, StudentAnalyticsService $analyticsService)
     {
         $student = auth()->user()->student;
+        $isActivated = $student && $student->isActivated();
 
-        // Get all published quizzes matching student's year/section
-        $allQuizzes = Quiz::with(['year', 'section', 'creator', 'items'])
-            ->where('is_published', true)
-            ->where(function ($query) {
-                $query->where('is_archived', false)
-                      ->orWhereNull('is_archived');
-            })
-            ->where(function ($query) use ($student) {
-                $query->whereNull('year_id')
-                      ->orWhere('year_id', $student->year_id);
-            })
-            ->where(function ($query) use ($student) {
-                $query->whereNull('section_id')
-                      ->orWhere('section_id', $student->section_id);
-            })
-            ->orderBy('created_at', 'desc')
-            ->get();
+        if (!$isActivated) {
+            return view('student.dashboard.index', [
+                'student' => $student,
+                'isActivated' => false,
+                'filterMode' => 'all',
+                'selectedQuizIds' => [],
+                'specificQuizId' => null,
+            ]);
+        }
 
-        // Get quiz IDs the student has already submitted to
-        $submittedQuizIds = QuizSubmission::where('student_id', $student->id)
-            ->distinct()
-            ->pluck('quiz_id')
-            ->toArray();
+        $student->load(['year', 'section']);
 
-        $now = Carbon::now();
+        $filterMode = in_array($request->input('filter_mode'), ['all', 'selected', 'specific'], true)
+            ? $request->input('filter_mode')
+            : 'all';
 
-        // Categorize quizzes
-        $completedQuizzes = $allQuizzes->filter(function ($quiz) use ($submittedQuizIds) {
-            return in_array($quiz->id, $submittedQuizIds);
-        });
+        $selectedQuizIds = array_values(array_unique(array_filter(
+            array_map('intval', (array) $request->input('quiz_ids', [])),
+            fn (int $id) => $id > 0
+        )));
 
-        $overdueQuizzes = $allQuizzes->filter(function ($quiz) use ($submittedQuizIds, $now) {
-            return !in_array($quiz->id, $submittedQuizIds)
-                && $quiz->scheduled_at
-                && $quiz->scheduled_at->lt($now);
-        });
+        $specificQuizId = $request->filled('quiz_id') ? (int) $request->input('quiz_id') : null;
 
-        $activeQuizzes = $allQuizzes->filter(function ($quiz) use ($submittedQuizIds, $now) {
-            return !in_array($quiz->id, $submittedQuizIds)
-                && (!$quiz->scheduled_at || $quiz->scheduled_at->gte($now));
-        });
+        $filterQuizIds = match ($filterMode) {
+            'selected' => $selectedQuizIds,
+            'specific' => $specificQuizId ? [$specificQuizId] : [],
+            default => null,
+        };
 
-        return view('student.dashboard.index', compact(
-            'completedQuizzes',
-            'overdueQuizzes',
-            'activeQuizzes'
+        $analytics = $analyticsService->build($student, $filterQuizIds);
+
+        return view('student.dashboard.index', array_merge(
+            compact(
+                'student',
+                'isActivated',
+                'filterMode',
+                'selectedQuizIds',
+                'specificQuizId'
+            ),
+            $analytics
         ));
     }
 }

@@ -40,6 +40,16 @@ class StudentAuthController extends Controller
             ]);
         }
 
+        if ($user->student->admission_status === 'revoked') {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('student.login')->withErrors([
+                'email' => 'Your student admission has been revoked. Please contact an administrator.',
+            ]);
+        }
+
         return redirect()->intended(route('student.dashboard', absolute: false));
     }
 }
